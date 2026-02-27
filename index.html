@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grammar Game — Sozlash</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--gold:#f5c518;--gold2:#c9980a;--cyan:#00e5ff;--bg:#05070f;--card:#0d1226;--border:rgba(255,255,255,.1);--muted:rgba(255,255,255,.45)}
+body{font-family:'Rajdhani',sans-serif;background:var(--bg);color:#e8eaf6;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+
+/* Animated background */
+.bg{position:fixed;inset:0;z-index:0}
+.bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,229,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.03) 1px,transparent 1px);background-size:42px 42px}
+.bg-glow{position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 20% 40%,rgba(124,77,255,.15),transparent),radial-gradient(ellipse 50% 50% at 80% 70%,rgba(0,229,255,.08),transparent)}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+
+/* Card */
+.card{position:relative;z-index:1;background:var(--card);border:1px solid var(--border);border-radius:22px;padding:52px 48px 44px;width:min(520px,92vw);box-shadow:0 20px 80px rgba(0,0,0,.7);backdrop-filter:blur(12px)}
+
+.logo{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.4rem,8vw,3.8rem);letter-spacing:6px;background:linear-gradient(120deg,var(--gold) 30%,var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;line-height:1}
+.tagline{text-align:center;color:var(--muted);font-size:.82rem;letter-spacing:3px;text-transform:uppercase;margin-top:6px;margin-bottom:42px}
+
+.sec-title{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:3px;color:var(--gold);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+
+/* Teams */
+.teams{display:flex;flex-direction:column;gap:10px;margin-bottom:32px}
+.trow{display:flex;align-items:center;gap:10px}
+.tdot{width:13px;height:13px;border-radius:50%;flex-shrink:0}
+.d0{background:#ff6b6b}.d1{background:#51cf66}.d2{background:#339af0}
+input[type=text]{flex:1;background:rgba(255,255,255,.055);border:1px solid var(--border);border-radius:8px;padding:11px 16px;color:#fff;font-family:'Rajdhani',sans-serif;font-size:1rem;font-weight:600;outline:none;transition:border-color .2s}
+input[type=text]:focus{border-color:var(--cyan)}
+input[type=text]::placeholder{color:rgba(255,255,255,.22)}
+
+/* Word count */
+.wc-row{display:flex;align-items:center;gap:14px;margin-bottom:34px}
+.wc-label{font-size:.95rem;color:var(--muted);letter-spacing:1px;white-space:nowrap}
+.wc-input-wrap{flex:1;position:relative}
+input[type=number]{width:100%;background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:8px;padding:11px 16px;color:#fff;font-family:'Space Mono',monospace;font-size:1.1rem;font-weight:700;outline:none;transition:border-color .2s;text-align:center;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
+input[type=number]:focus{border-color:var(--gold)}
+.wc-note{font-size:.72rem;color:var(--muted);margin-top:4px;text-align:center;letter-spacing:.5px}
+
+/* Button */
+.btn-start{width:100%;padding:17px;background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;border-radius:10px;font-family:'Bebas Neue',sans-serif;font-size:1.65rem;letter-spacing:4px;color:#000;cursor:pointer;transition:transform .2s,box-shadow .2s;box-shadow:0 4px 24px rgba(245,197,24,.35)}
+.btn-start:hover{transform:translateY(-3px);box-shadow:0 8px 36px rgba(245,197,24,.55)}
+.btn-start:active{transform:translateY(0)}
+.bottom-note{text-align:center;font-size:.78rem;color:rgba(255,255,255,.25);margin-top:14px;letter-spacing:.5px}
+
+/* error */
+.err{color:#ff4444;font-size:.82rem;text-align:center;margin-top:-20px;margin-bottom:14px;display:none}
+</style>
+</head>
+<body>
+<div class="bg">
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+  <canvas id="cv"></canvas>
+</div>
+
+<div class="card">
+  <div class="logo">GRAMMAR GAME</div>
+  <div class="tagline">Comparative &amp; Superlative Challenge</div>
+
+  <div class="sec-title">⚡ Jamoa nomlari <span style="color:var(--muted);font-size:.75rem">(ixtiyoriy)</span></div>
+  <div class="teams">
+    <div class="trow"><div class="tdot d0"></div><input type="text" id="t0" placeholder="Jamoa 1" maxlength="20"></div>
+    <div class="trow"><div class="tdot d1"></div><input type="text" id="t1" placeholder="Jamoa 2" maxlength="20"></div>
+    <div class="trow"><div class="tdot d2"></div><input type="text" id="t2" placeholder="Jamoa 3" maxlength="20"></div>
+  </div>
+
+  <div class="sec-title">📊 Har bir qatordagi so'zlar soni</div>
+  <div class="wc-row">
+    <span class="wc-label">Nechta?</span>
+    <div class="wc-input-wrap">
+      <input type="number" id="wordCount" placeholder="masalan: 5" min="1" max="20">
+      <div class="wc-note">100 + 200 + 300 + 400 ballik — har biriga shuncha so'z</div>
+    </div>
+  </div>
+  <div class="err" id="err">Iltimos, so'zlar sonini kiriting (1–20)</div>
+
+  <button class="btn-start" onclick="startGame()">🚀 O'YINNI BOSHLASH</button>
+  <div class="bottom-note">O'yin yangi oynada ochiladi</div>
+</div>
+
+<script>
+// Stars
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W,H,stars=[];
+function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+resize();addEventListener('resize',resize);
+for(let i=0;i<100;i++)stars.push({x:Math.random(),y:Math.random(),r:.4+Math.random()*1.4,p:Math.random()*Math.PI*2,sp:.005+Math.random()*.015});
+(function tick(){
+  ctx.clearRect(0,0,W,H);
+  stars.forEach(s=>{s.p+=s.sp;ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,255,255,${.1+.5*Math.abs(Math.sin(s.p))})`;ctx.fill()});
+  requestAnimationFrame(tick);
+})();
+
+function startGame(){
+  const wc=parseInt(document.getElementById('wordCount').value);
+  const err=document.getElementById('err');
+  if(!wc||wc<1||wc>20){err.style.display='block';return}
+  err.style.display='none';
+  const d={
+    teams:[
+      document.getElementById('t0').value.trim()||'Jamoa 1',
+      document.getElementById('t1').value.trim()||'Jamoa 2',
+      document.getElementById('t2').value.trim()||'Jamoa 3'
+    ],
+    scores:[0,0,0],
+    wordCount:wc,
+    activeTeam:0
+  };
+  sessionStorage.setItem('gg',JSON.stringify(d));
+  window.open('game.html','_blank');
+}
+</script>
+</body>
+</html>

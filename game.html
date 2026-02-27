@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grammar Game — O'yin</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#05070f;--bg2:#0c1124;
+  --gold:#f5c518;--gold2:#c9980a;
+  --cyan:#00e5ff;--green:#00e676;--red:#ff1744;
+  --c1:#c62828;--c2:#e65100;--c3:#1565c0;--c4:#6a1b9a;
+  --text:#e8eaf6;--muted:rgba(232,234,246,.45)
+}
+body{font-family:'Rajdhani',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.025) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0}
+
+/* ---- LAYOUT ---- */
+.page{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* HEADER */
+header{padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:4px;color:var(--gold)}
+
+/* SCORES */
+.scores{display:flex;gap:10px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:40px;padding:7px 16px;transition:all .3s}
+.chip.active{border-color:var(--gold);box-shadow:0 0 12px rgba(245,197,24,.25)}
+.chip.pop{animation:chipPop .4s ease}
+@keyframes chipPop{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)}}
+.cdot{width:9px;height:9px;border-radius:50%}
+.d0{background:#ff6b6b}.d1{background:#51cf66}.d2{background:#339af0}
+.cname{font-size:.88rem;font-weight:600;letter-spacing:1px;max-width:80px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cscore{font-family:'Space Mono',monospace;font-size:.95rem;font-weight:700;color:var(--gold)}
+
+/* TEAM SELECT BAR */
+.team-bar{padding:10px 20px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.tbar-label{font-size:.78rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;white-space:nowrap}
+.tbtns{display:flex;gap:8px;flex-wrap:wrap}
+.tbtn{padding:7px 18px;border-radius:6px;font-family:'Bebas Neue',sans-serif;font-size:.95rem;letter-spacing:2px;cursor:pointer;border:2px solid transparent;background:transparent;transition:all .2s;color:var(--muted)}
+.tbtn.t0{border-color:#ff6b6b;color:#ff6b6b}
+.tbtn.t1{border-color:#51cf66;color:#51cf66}
+.tbtn.t2{border-color:#339af0;color:#339af0}
+.tbtn.on.t0{background:rgba(255,107,107,.18);box-shadow:0 0 10px rgba(255,107,107,.3)}
+.tbtn.on.t1{background:rgba(81,207,102,.18);box-shadow:0 0 10px rgba(81,207,102,.3)}
+.tbtn.on.t2{background:rgba(51,154,240,.18);box-shadow:0 0 10px rgba(51,154,240,.3)}
+
+/* BOARD */
+.board-wrap{flex:1;padding:18px 20px 24px;overflow:auto}
+.board-title{text-align:center;font-family:'Bebas Neue',sans-serif;font-size:.9rem;letter-spacing:4px;color:var(--muted);margin-bottom:14px}
+.board{display:flex;flex-direction:column;gap:8px;max-width:960px;margin:0 auto}
+
+.brow{display:flex;gap:8px;align-items:stretch}
+.rlabel{width:76px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;font-family:'Bebas Neue',sans-serif;font-size:1.45rem;line-height:1;padding:10px 4px;position:relative;overflow:hidden;box-shadow:0 3px 14px rgba(0,0,0,.5)}
+.rlabel::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.14),transparent 55%)}
+.rlabel small{font-size:.5rem;letter-spacing:1px;opacity:.75;margin-top:2px}
+.rl0{background:var(--c1)}.rl1{background:var(--c2)}.rl2{background:var(--c3)}.rl3{background:var(--c4)}
+
+.cells{flex:1;display:flex;gap:8px}
+.cell{
+  flex:1;min-height:68px;border-radius:10px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:1px;
+  position:relative;overflow:hidden;
+  transition:transform .18s,box-shadow .18s,opacity .3s;
+  box-shadow:0 3px 12px rgba(0,0,0,.45)
+}
+.cell::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.11),transparent 55%);pointer-events:none}
+.cell:hover:not(.used){transform:scale(1.05);box-shadow:0 6px 22px rgba(0,0,0,.6)}
+.cell:active:not(.used){transform:scale(.97)}
+.cell.used{opacity:.2;cursor:default;filter:grayscale(1);pointer-events:none}
+.rc0 .cell{background:linear-gradient(135deg,#c62828,#7f0000);border:1px solid rgba(255,80,80,.15)}
+.rc1 .cell{background:linear-gradient(135deg,#e65100,#bf360c);border:1px solid rgba(255,140,0,.15)}
+.rc2 .cell{background:linear-gradient(135deg,#1565c0,#0d47a1);border:1px solid rgba(0,140,255,.15)}
+.rc3 .cell{background:linear-gradient(135deg,#6a1b9a,#4a148c);border:1px solid rgba(140,40,255,.15)}
+
+/* done checkmark in used cell */
+.cell.used::after{content:'✓';position:absolute;font-size:1.6rem;opacity:.5}
+
+/* ---- QUESTION MODAL ---- */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px)}
+.overlay.show{display:flex;animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+
+.modal{background:var(--bg2);border:1px solid rgba(255,255,255,.1);border-radius:20px;width:min(560px,96vw);overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.8)}
+
+.modal-top{padding:28px 32px 0;display:flex;flex-direction:column;align-items:center;text-align:center}
+
+.pts-badge{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:3px;padding:6px 22px;border-radius:40px;margin-bottom:20px;color:#fff}
+.pb0{background:var(--c1);box-shadow:0 3px 14px rgba(198,40,40,.45)}
+.pb1{background:var(--c2);box-shadow:0 3px 14px rgba(230,81,0,.45)}
+.pb2{background:var(--c3);box-shadow:0 3px 14px rgba(21,101,192,.45)}
+.pb3{background:var(--c4);box-shadow:0 3px 14px rgba(106,27,154,.45)}
+
+.team-turn-label{font-size:.78rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:5px}
+.team-turn{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:2px;margin-bottom:26px}
+.tt0{color:#ff6b6b}.tt1{color:#51cf66}.tt2{color:#339af0}
+
+.word-box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:36px 40px;width:100%;margin-bottom:22px;position:relative;overflow:hidden}
+.word-box::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,229,255,.06),transparent 70%)}
+.word-type{font-size:.75rem;color:var(--cyan);letter-spacing:3px;text-transform:uppercase;opacity:.75;margin-bottom:10px}
+.word-main{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.6rem,7vw,4rem);letter-spacing:5px;color:var(--gold);text-shadow:0 0 24px rgba(245,197,24,.35);position:relative;z-index:1}
+.word-hint{font-size:.78rem;color:var(--muted);margin-top:10px;letter-spacing:1px;position:relative;z-index:1}
+
+.task-row{margin-bottom:24px}
+.task-lbl{font-size:.76rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:5px}
+.task-val{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:3px;color:var(--cyan)}
+
+.modal-actions{padding:0 32px 28px;display:flex;flex-direction:column;gap:12px}
+
+.judge-row{display:flex;gap:12px}
+.btn-correct,.btn-wrong{flex:1;padding:15px;border:none;border-radius:10px;font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:2px;cursor:pointer;transition:all .2s}
+.btn-correct{background:linear-gradient(135deg,#00c853,#1b5e20);color:#fff;box-shadow:0 4px 18px rgba(0,200,83,.3)}
+.btn-correct:hover{box-shadow:0 6px 26px rgba(0,200,83,.5);transform:translateY(-2px)}
+.btn-wrong{background:linear-gradient(135deg,#ff1744,#b71c1c);color:#fff;box-shadow:0 4px 18px rgba(255,23,68,.3)}
+.btn-wrong:hover{box-shadow:0 6px 26px rgba(255,23,68,.5);transform:translateY(-2px)}
+
+.btn-back{padding:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:var(--muted);font-family:'Rajdhani',sans-serif;font-size:.95rem;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:1px}
+.btn-back:hover{background:rgba(255,255,255,.1);color:#fff}
+
+/* ---- SCORE POPUP ---- */
+.score-popup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.7);z-index:300;font-family:'Bebas Neue',sans-serif;font-size:5rem;letter-spacing:4px;pointer-events:none;opacity:0;transition:all .15s;white-space:nowrap}
+.score-popup.show{transform:translate(-50%,-60%) scale(1);opacity:1}
+.score-popup.hide{transform:translate(-50%,-80%) scale(.6);opacity:0}
+.score-popup.plus{color:#00e676;text-shadow:0 0 40px rgba(0,230,118,.8)}
+.score-popup.minus{color:#ff1744;text-shadow:0 0 40px rgba(255,23,68,.8)}
+
+/* ---- TOAST ---- */
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(80px);z-index:400;padding:13px 36px;border-radius:40px;font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:2px;pointer-events:none;opacity:0;transition:all .3s}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.ok{background:#00c853;color:#fff;box-shadow:0 4px 24px rgba(0,200,83,.5)}
+.toast.no{background:#ff1744;color:#fff;box-shadow:0 4px 24px rgba(255,23,68,.5)}
+
+/* ---- CONFETTI ---- */
+.confetti-wrap{position:fixed;inset:0;pointer-events:none;z-index:350}
+.conf{position:absolute;width:8px;height:8px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">⚡ GRAMMAR GAME</div>
+    <div class="scores" id="scores"></div>
+  </header>
+
+  <!-- TEAM SELECT -->
+  <div class="team-bar">
+    <span class="tbar-label">Aktiv jamoa:</span>
+    <div class="tbtns" id="tbtns"></div>
+  </div>
+
+  <!-- BOARD -->
+  <div class="board-wrap">
+    <div class="board-title">— XONANI TANLANG —</div>
+    <div class="board" id="board"></div>
+  </div>
+</div>
+
+<!-- QUESTION MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-top">
+      <div class="pts-badge" id="ptsBadge">100 BALL</div>
+      <div class="team-turn-label">O'YIN NAVBATI</div>
+      <div class="team-turn" id="teamTurn"></div>
+      <div class="word-box">
+        <div class="word-type" id="wordType">ADJECTIVE</div>
+        <div class="word-main" id="wordMain">TALL</div>
+        <div class="word-hint" id="wordHint">Superlative shaklini ayting</div>
+      </div>
+      <div class="task-row">
+        <div class="task-lbl">Topshiriq</div>
+        <div class="task-val" id="taskVal">SUPERLATIVE</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <div class="judge-row">
+        <button class="btn-correct" onclick="judge(true)">✓ TO'G'RI</button>
+        <button class="btn-wrong" onclick="judge(false)">✗ NOTO'G'RI</button>
+      </div>
+      <button class="btn-back" onclick="closeModal()">← Orqaga qaytish</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCORE POPUP -->
+<div class="score-popup" id="scorePopup"></div>
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+<!-- CONFETTI -->
+<div class="confetti-wrap" id="confettiWrap"></div>
+
+<script src="words.js"></script>
+<script>
+// ===== STATE =====
+let G = null; // game data from sessionStorage
+let board = {};   // key "r-c" : {used, wordIdx}
+let boardWords = {}; // pregenerated words for each cell: "r-c" -> wordObj
+let curCell = null; // {r, c, pts, word}
+
+const ROWS = [100, 200, 300, 400];
+const TCOLORS = ['t0','t1','t2'];
+const DOTCLS = ['d0','d1','d2'];
+
+// ===== INIT =====
+window.addEventListener('load', () => {
+  const raw = sessionStorage.getItem('gg');
+  if (!raw) { document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:Bebas Neue,sans-serif;font-size:2rem;color:#f5c518">Avval index.html dan boshlang!</div>'; return; }
+  G = JSON.parse(raw);
+  // Generate random words for every cell upfront
+  const wc = G.wordCount;
+  ROWS.forEach((pts, ri) => {
+    const wordPool = getRandomWords(pts, wc);
+    for (let ci = 0; ci < wc; ci++) {
+      boardWords[`${ri}-${ci}`] = wordPool[ci] || WORDS[pts][0];
+    }
+  });
+  buildScores();
+  buildTeamBtns();
+  buildBoard();
+});
+
+// ===== BUILD UI =====
+function buildScores() {
+  const el = document.getElementById('scores');
+  el.innerHTML = '';
+  G.teams.forEach((name, i) => {
+    el.innerHTML += `<div class="chip ${i===G.activeTeam?'active':''}" id="chip${i}">
+      <div class="cdot ${DOTCLS[i]}"></div>
+      <span class="cname">${name}</span>
+      <span class="cscore" id="sc${i}">${G.scores[i]}</span>
+    </div>`;
+  });
+}
+
+function buildTeamBtns() {
+  const el = document.getElementById('tbtns');
+  el.innerHTML = '';
+  G.teams.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.className = `tbtn t${i}${i === G.activeTeam ? ' on' : ''}`;
+    b.textContent = name;
+    b.onclick = () => setTeam(i);
+    el.appendChild(b);
+  });
+}
+
+function setTeam(i) {
+  G.activeTeam = i;
+  document.querySelectorAll('.tbtn').forEach((b,j) => b.classList.toggle('on', j===i));
+  document.querySelectorAll('.chip').forEach((c,j) => c.classList.toggle('active', j===i));
+  saveG();
+}
+
+function buildBoard() {
+  const el = document.getElementById('board');
+  el.innerHTML = '';
+  const wc = G.wordCount;
+  ROWS.forEach((pts, ri) => {
+    const brow = document.createElement('div');
+    brow.className = `brow rc${ri}`;
+
+    // Row label
+    const lbl = document.createElement('div');
+    lbl.className = `rlabel rl${ri}`;
+    lbl.innerHTML = `${pts}<small>ball</small>`;
+    brow.appendChild(lbl);
+
+    // Cells
+    const cells = document.createElement('div');
+    cells.className = 'cells';
+    for (let ci = 0; ci < wc; ci++) {
+      const key = `${ri}-${ci}`;
+      const c = document.createElement('div');
+      c.className = 'cell' + (board[key] ? ' used' : '');
+      c.textContent = board[key] ? '' : pts;
+      c.id = `cell-${key}`;
+      if (!board[key]) c.onclick = () => openQuestion(ri, ci, pts);
+      cells.appendChild(c);
+    }
+    brow.appendChild(cells);
+    el.appendChild(brow);
+  });
+}
+
+// ===== QUESTION =====
+function openQuestion(ri, ci, pts) {
+  const key = `${ri}-${ci}`;
+  if (board[key]) return;
+  const word = boardWords[key];
+  if (!word) return;
+
+  // Random: comparative yoki superlative
+  const taskType = Math.random() > 0.5 ? 'superlative' : 'comparative';
+  const answer = taskType === 'superlative' ? word.sup : word.comp;
+
+  curCell = { ri, ci, pts, word, taskType, answer };
+
+  // Populate modal
+  const pbClass = `pb${ri}`;
+  const ptsBadge = document.getElementById('ptsBadge');
+  ptsBadge.textContent = `${pts} BALL`;
+  ptsBadge.className = `pts-badge ${pbClass}`;
+
+  const teamTurn = document.getElementById('teamTurn');
+  teamTurn.textContent = G.teams[G.activeTeam];
+  teamTurn.className = `team-turn tt${G.activeTeam}`;
+
+  document.getElementById('wordType').textContent = pts >= 400 ? 'IRREGULAR' : pts >= 300 ? 'ADJECTIVE (MORE/MOST)' : 'ADJECTIVE';
+  document.getElementById('wordMain').textContent = word.w.toUpperCase();
+  document.getElementById('wordHint').textContent = taskType === 'superlative' ? 'SUPERLATIVE shaklini harflab yoki aytib bering' : 'COMPARATIVE shaklini harflab yoki aytib bering';
+  document.getElementById('taskVal').textContent = taskType === 'superlative' ? '🏆 SUPERLATIVE' : '📊 COMPARATIVE';
+
+  document.getElementById('overlay').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('show');
+  curCell = null;
+}
+
+// ===== JUDGE =====
+function judge(correct) {
+  if (!curCell) return;
+  const { ri, ci, pts } = curCell;
+  const key = `${ri}-${ci}`;
+  const at = G.activeTeam;
+
+  // Mark cell used
+  board[key] = true;
+  const cellEl = document.getElementById(`cell-${key}`);
+  if (cellEl) { cellEl.classList.add('used'); cellEl.textContent = ''; cellEl.onclick = null; }
+
+  // Update score
+  if (correct) {
+    G.scores[at] += pts;
+  } else {
+    G.scores[at] -= pts;
+  }
+  saveG();
+
+  // Close modal
+  document.getElementById('overlay').classList.remove('show');
+
+  // Show score popup
+  showScorePopup(correct ? `+${pts}` : `-${pts}`, correct);
+
+  // Update chip
+  const scEl = document.getElementById(`sc${at}`);
+  if (scEl) scEl.textContent = G.scores[at];
+  const chipEl = document.getElementById(`chip${at}`);
+  if (chipEl) { chipEl.classList.add('pop'); setTimeout(()=>chipEl.classList.remove('pop'),500); }
+
+  if (correct) spawnConfetti();
+
+  // Toast
+  showToast(correct ? `✓ TO'G'RI! +${pts} ball` : `✗ NOTO'G'RI! -${pts} ball`, correct ? 'ok' : 'no');
+
+  // Check game over
+  setTimeout(() => checkEnd(), 600);
+
+  curCell = null;
+}
+
+function showScorePopup(text, plus) {
+  const el = document.getElementById('scorePopup');
+  el.textContent = text;
+  el.className = 'score-popup ' + (plus ? 'plus' : 'minus');
+  void el.offsetWidth;
+  el.classList.add('show');
+  setTimeout(() => { el.classList.remove('show'); el.classList.add('hide'); }, 900);
+  setTimeout(() => { el.classList.remove('hide'); }, 1300);
+}
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ===== CONFETTI =====
+function spawnConfetti() {
+  const wrap = document.getElementById('confettiWrap');
+  const colors = ['#f5c518','#00e676','#00e5ff','#ff6b6b','#ffffff','#51cf66','#339af0'];
+  for (let i = 0; i < 40; i++) {
+    const d = document.createElement('div');
+    d.className = 'conf';
+    d.style.cssText = `left:${20+Math.random()*60}%;top:-10px;background:${colors[i%colors.length]};animation-duration:${.8+Math.random()*.8}s;animation-delay:${Math.random()*.4}s;transform:rotate(${Math.random()*360}deg);width:${6+Math.random()*6}px;height:${6+Math.random()*6}px`;
+    wrap.appendChild(d);
+    setTimeout(() => d.remove(), 1600);
+  }
+}
+
+// ===== GAME OVER =====
+function checkEnd() {
+  const totalCells = ROWS.length * G.wordCount;
+  if (Object.keys(board).length >= totalCells) {
+    saveG();
+    setTimeout(() => { window.open('win.html', '_blank'); }, 400);
+  }
+}
+
+function saveG() {
+  sessionStorage.setItem('gg', JSON.stringify(G));
+}
+</script>
+</body>
+</html>
